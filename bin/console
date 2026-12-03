@@ -1,0 +1,164 @@
+<?php
+
+declare(strict_types=1);
+
+require dirname(__DIR__) . '/bootstrap/app.php';
+
+use Mini\Database;
+
+$command = $argv[1] ?? 'help';
+function ensureDatabase(): void
+{
+    $pdo = Database::connection();
+    $pdo->exec('CREATE TABLE IF NOT EXISTS migrations (id INTEGER PRIMARY KEY AUTOINCREMENT, migration TEXT NOT NULL UNIQUE, batch INTEGER NOT NULL, migrated_at TEXT NOT NULL)');
+}
+
+function migrationFiles(): array
+{
+    $files = glob(BASE_PATH . '/migrations/*.php') ?: [];
+    sort($files);
+    return $files;
+}
+
+try {
+    if ($command === 'db:import') {
+        $summary = \App\Services\DatabaseImport::run($argv[2] ?? '');
+        echo json_encode($summary, JSON_THROW_ON_ERROR | JSON_PRETTY_PRINT) . PHP_EOL;
+        exit(0);
+    }
+    if ($command === 'new') {
+        \Mini\Starter::create($argv[2] ?? '');
+        exit(0);
+    }
+
+    if ($command === 'admin:create' || $command === 'admin:reset-password') {
+        ensureDatabase();
+        $admin = Database::fetch('SELECT id, username FROM lottery_admin WHERE id = 1');
+        if ($admin && $command === 'admin:create') {
+            echo "The single admin already exists. No changes made.\n";
+            exit(0);
+        }
+        if (!$admin && $command === 'admin:reset-password') {
+            throw new RuntimeException('Create the admin first with admin:create.');
+        }
+        $username = $admin['username'] ?? \App\Services\AdminAuth::initialUsername();
+        $password = (string) env('ADMIN_INITIAL_PASSWORD', '');
+        if ($password === '') $password = 'password';
+        if (strlen($password) < 8 || strlen($password) > 72) {
+            throw new RuntimeException('The admin password must contain 8 to 72 bytes.');
+        }
+        $hash = password_hash($password, PASSWORD_DEFAULT);
+        $now = date('Y-m-d H:i:s');
+        if ($admin) {
+            Database::statement('UPDATE lottery_admin SET password_hash = ?, auth_version = auth_version + 1, updated_at = ? WHERE id = 1', [$hash, $now]);
+        } else {
+            Database::insert('lottery_admin', ['id' => 1, 'username' => $username, 'password_hash' => $hash, 'updated_at' => $now]);
+        }
+        if (env('APP_ENV') !== 'testing') {
+            $file = BASE_PATH . '/storage/initial-admin.txt';
+            $loginUrl = env('APP_URL') ? rtrim((string) env('APP_URL'), '/') . '/admin/login' : '/admin/login (relative to the application URL)';
+            file_put_contents($file, "Myanmar 2D administrator\nUsername: {$username}\nPassword: {$password}\nLogin: {$loginUrl}\n\nChange this password in Admin > Settings after signing in.\n", LOCK_EX);
+            @chmod($file, 0600);
+            echo "Admin ready. One-time credentials: storage/initial-admin.txt\n";
+        } else {
+            echo "Test admin ready.\n";
+        }
+        exit(0);
+    }
+
+    if ($command === 'migrate' || $command === 'migrate:fresh') {
+        ensureDatabase();
+        $pdo = Database::connection();
+        if ($command === 'migrate:fresh') {
+            $tables = $pdo->query("SELECT name FROM sqlite_master WHERE type = 'table' AND name NOT LIKE 'sqlite_%'")->fetchAll(PDO::FETCH_COLUMN);
+            $pdo->exec('PRAGMA foreign_keys = OFF');
+            try {
+                foreach ($tables as $table) {
+                    $quoted = '`' . str_replace('`', '``', $table) . '`';
+                    $pdo->exec("DROP TABLE {$quoted}");
+                    echo "DROP  {$table}\n";
+                }
+            } finally {
+                $pdo->exec('PRAGMA foreign_keys = ON');
+            }
+            ensureDatabase();
+        }
+        $applied = $pdo->query('SELECT migration FROM migrations')->fetchAll(PDO::FETCH_COLUMN);
+        $batch = (int) $pdo->query('SELECT COALESCE(MAX(batch), 0) + 1 FROM migrations')->fetchColumn();
+        $count = 0;
+        foreach (migrationFiles() as $file) {
+            $name = basename($file);
+            if (in_array($name, $applied, true)) {
+                echo "SKIP  {$name}\n";
+                continue;
+            }
+            $migration = require $file;
+            try {
+                Database::transaction(function () use ($migration, $pdo, $name, $batch): void {
+                    foreach ($migration['up'] as $sql) $pdo->exec($sql);
+                    Database::statement('INSERT INTO migrations (migration, batch, migrated_at) VALUES (?, ?, ?)', [$name, $batch, date('Y-m-d H:i:s')]);
+                });
+                echo "DONE  {$name}\n";
+                $count++;
+            } catch (Throwable $e) {
+                throw $e;
+            }
+        }
+        echo $count ? "Applied {$count} migration(s).\n" : "Database is up to date.\n";
+        exit(0);
+    }
+
+    if ($command === 'migrate:status') {
+        ensureDatabase();
+        $applied = Database::fetchPairs('SELECT migration, batch FROM migrations ORDER BY migration');
+        foreach (migrationFiles() as $file) {
+            $name = basename($file);
+            echo str_pad(isset($applied[$name]) ? 'YES' : 'NO', 6) . str_pad($name, 40) . ($applied[$name] ?? '-') . "\n";
+        }
+        exit(0);
+    }
+
+    if ($command === 'migrate:rollback') {
+        ensureDatabase();
+        $batch = (int) Database::fetchValue('SELECT COALESCE(MAX(batch), 0) FROM migrations');
+        if ($batch === 0) {
+            echo "Nothing to roll back.\n";
+            exit(0);
+        }
+        $rows = Database::fetchAll('SELECT migration FROM migrations WHERE batch = ? ORDER BY id DESC', [$batch]);
+        foreach ($rows as $row) {
+            $file = BASE_PATH . '/migrations/' . $row['migration'];
+            $migration = require $file;
+            Database::transaction(function () use ($migration, $row): void {
+                foreach ($migration['down'] as $sql) Database::connection()->exec($sql);
+                Database::statement('DELETE FROM migrations WHERE migration = ?', [$row['migration']]);
+            });
+            echo "ROLLBACK  {$row['migration']}\n";
+        }
+        exit(0);
+    }
+
+    if ($command === 'db:seed') {
+        ensureDatabase();
+        $seed = BASE_PATH . '/database/seed.php';
+        if (!is_file($seed)) {
+            throw new RuntimeException('No database/seed.php has been defined.');
+        }
+        require $seed;
+        exit(0);
+    }
+
+    echo "Mini PHP console\n\n";
+    echo "  php bin/console new <directory>\n";
+    echo "  php bin/console migrate\n";
+    echo "  php bin/console migrate:fresh  (drops all tables and reruns migrations)\n";
+    echo "  php bin/console migrate:status\n";
+    echo "  php bin/console migrate:rollback\n";
+    echo "  php bin/console db:seed\n";
+    echo "  php bin/console db:import <backup.json>  (requires a fresh migrated database)\n";
+    echo "  php bin/console admin:create\n";
+    echo "  php bin/console admin:reset-password\n";
+} catch (Throwable $e) {
+    fwrite(STDERR, "ERROR: {$e->getMessage()}\n");
+    exit(1);
+}
