@@ -1,4 +1,4 @@
-# Track only the PHP server and its supporting files.
+# Track the application source and the deployable frontend build.
 /*
 !/.gitignore
 !/.env.example
@@ -14,13 +14,18 @@
 !/public/
 !/storage/
 !/tests/
+!/frontend/
+!/package.json
+!/package-lock.json
+!/vite.config.js
 
-# Public server entry points and PHP starter assets; exclude React builds.
+# Public server entry points, starter assets, and the React build.
 /public/*
 !/public/.htaccess
 !/public/index.php
 !/public/router.php
 !/public/assets/
+!/public/build/
 
 # Preserve runtime directories without committing their contents or credentials.
 /storage/*
@@ -47,3 +52,5 @@
 !/.env.example
 *.log
 !/.env.production.example
+
+node_modules/
