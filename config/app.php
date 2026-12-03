@@ -6,5 +6,6 @@ return [
     // Draw times and server timestamps always use Myanmar time.
     'timezone' => 'Asia/Yangon',
     'session_name' => env('SESSION_NAME', 'mini_php_session'),
+    'session_secure' => filter_var(env('SESSION_SECURE_COOKIE', false), FILTER_VALIDATE_BOOL),
     'layout' => 'layouts/app',
 ];
