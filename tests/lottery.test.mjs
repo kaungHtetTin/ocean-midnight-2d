@@ -373,6 +373,30 @@ test("schedule edits and deletion preserve historical times and numbers", async 
     6,
   );
 });
+test("public and admin schedules list midnight times after the end of the evening", async () => {
+  const created = [];
+  try {
+    for (const time of ["00:59", "23:59", "00:00", "01:00"]) {
+      const response = await admin("POST", "admin/schedules", { time });
+      assert.equal(response.status, 201);
+      created.push(response.data.schedule.id);
+    }
+
+    const publicDay = await client()("GET", "results");
+    const adminList = await admin("GET", "admin/schedules");
+    assert.equal(publicDay.status, 200);
+    assert.equal(adminList.status, 200);
+
+    for (const response of [publicDay, adminList]) {
+      const times = response.data.schedules.map((schedule) => schedule.time);
+      assert.equal(times[0], "01:00");
+      assert.deepEqual(times.slice(-3), ["23:59", "00:00", "00:59"]);
+    }
+  } finally {
+    for (const id of created) await admin("DELETE", `admin/schedules/${id}`);
+  }
+});
+
 test("password change requires current password and revokes other sessions", async () => {
   const second = client();
   await second("POST", "admin/login", { username: "admin", password });

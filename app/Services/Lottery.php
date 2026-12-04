@@ -19,8 +19,17 @@ final class Lottery
 
     public static function schedules(bool $all = false): array
     {
-        return array_map(self::scheduleData(...), DB::fetchAll('SELECT * FROM lottery_schedules WHERE deleted_at IS NULL'
-            . ($all ? '' : ' AND active = 1') . ' ORDER BY draw_time'));
+        $schedules = array_map(self::scheduleData(...), DB::fetchAll('SELECT * FROM lottery_schedules WHERE deleted_at IS NULL'
+            . ($all ? '' : ' AND active = 1')));
+        usort($schedules, self::compareScheduleTimes(...));
+        return $schedules;
+    }
+
+    private static function compareScheduleTimes(array $first, array $second): int
+    {
+        // Draws before 01:00 appear at the end of the schedule.
+        return [$first['time'] < '01:00', $first['time']]
+            <=> [$second['time'] < '01:00', $second['time']];
     }
 
     public static function scheduleData(array $row): array
@@ -55,7 +64,7 @@ final class Lottery
             $schedules = array_values(array_filter($schedules, fn ($item) => $item['id'] !== $result['scheduleId'] && $item['time'] !== $result['time']));
             $schedules[] = ['id' => $result['scheduleId'], 'time' => $result['time'], 'label' => $result['label'], 'active' => true];
         }
-        usort($schedules, fn ($a, $b) => strcmp($a['time'], $b['time']));
+        usort($schedules, self::compareScheduleTimes(...));
         $pending = array_values(array_filter($schedules, fn ($item) => !in_array($item['id'], array_column($results, 'scheduleId'), true)));
         $next = $date === $today ? ($pending[0] ?? null) : null;
         return ['date' => $date, 'today' => $today, 'serverNow' => $now->format(DATE_ATOM), 'timezone' => 'Asia/Yangon',
