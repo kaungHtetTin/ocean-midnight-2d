@@ -13,6 +13,28 @@ if (env('APP_ENV') !== 'testing' || !preg_match('/^lottery_tj_test_[a-z0-9_]+\.s
     throw new RuntimeException('Fixtures may only use an isolated lottery_tj_test_* database.');
 }
 $action = $argv[1] ?? 'seed';
+if ($action === 'midnight-release') {
+    $date = '2026-10-23';
+    $snapshots = [];
+    // Simulate a result saved by the old backend with a premature publication time.
+    DB::statement('UPDATE lottery_results SET published_at = ? WHERE draw_date = ? AND draw_time = ?',
+        [$date . ' 18:30:00', $date, '00:30:00']);
+    foreach (['23 23:59:59', '24 00:00:00', '24 00:29:59', '24 00:30:00', '24 01:00:00'] as $time) {
+        $_ENV['LOTTERY_TEST_NOW'] = '2026-10-' . $time;
+        $day = \App\Services\Lottery::day($date);
+        $calendar = \App\Services\Lottery::calendar('2026-10');
+        $history = \App\Services\Lottery::history(null);
+        $snapshots[] = [
+            'today' => $day['today'],
+            'times' => array_column($day['results'], 'time'),
+            'latest' => $day['latest']['time'],
+            'calendarCount' => array_column($calendar['days'], 'count', 'date')[$date],
+            'historyCount' => count($history['days'][0]['results']),
+        ];
+    }
+    echo json_encode($snapshots, JSON_THROW_ON_ERROR);
+    exit;
+}
 if ($action === 'verify-release') {
     $row = DB::fetch('SELECT * FROM lottery_results WHERE id = ?', [(int) ($argv[2] ?? 0)]);
     $due = new DateTimeImmutable($row['draw_date'] . ' ' . $row['draw_time']);

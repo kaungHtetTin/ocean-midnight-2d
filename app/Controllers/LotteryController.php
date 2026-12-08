@@ -14,7 +14,7 @@ final class LotteryController
 {
     public function announcement(): never { json_response(Announcement::get()); }
     public function saveAnnouncement(): never { json_response(Announcement::save(Api::body())); }
-    public function day(): never { json_response(Lottery::day(Api::date($_GET['date'] ?? Lottery::now()->format('Y-m-d')))); }
+    public function day(): never { json_response(Lottery::day(Api::date($_GET['date'] ?? Lottery::today()))); }
     public function result(string $id): never
     {
         $row = \Mini\Database::fetch('SELECT draw_date FROM lottery_results WHERE id = ?', [Api::id($id)]);
@@ -25,14 +25,14 @@ final class LotteryController
         }
         json_response(['message' => 'ထွက်ဂဏန်း မတွေ့ပါ။'], 404);
     }
-    public function calendar(): never { json_response(Lottery::calendar(is_string($_GET['month'] ?? null) ? $_GET['month'] : Lottery::now()->format('Y-m'))); }
+    public function calendar(): never { json_response(Lottery::calendar(is_string($_GET['month'] ?? null) ? $_GET['month'] : substr(Lottery::today(), 0, 7))); }
     public function history(): never { json_response(Lottery::history(isset($_GET['before']) ? Api::date($_GET['before']) : null)); }
-    public function session(): never { json_response(['admin' => AdminAuth::user(), 'csrfToken' => Csrf::token(), 'today' => Lottery::now()->format('Y-m-d')]); }
+    public function session(): never { json_response(['admin' => AdminAuth::user(), 'csrfToken' => Csrf::token(), 'today' => Lottery::today()]); }
     public function login(): never { AdminAuth::login(Api::body()); }
     public function logout(): never { AdminAuth::logout(); }
     public function password(): never { AdminAuth::changePassword(Api::body()); }
     public function schedules(): never { json_response(['schedules' => Lottery::schedules(true)]); }
-    public function adminDay(): never { json_response(Lottery::adminDay(Api::date($_GET['date'] ?? Lottery::now()->format('Y-m-d')))); }
+    public function adminDay(): never { json_response(Lottery::adminDay(Api::date($_GET['date'] ?? Lottery::today()))); }
     public function createSchedule(): never { json_response(['schedule' => Lottery::saveSchedule(Api::body())], 201); }
     public function updateSchedule(string $id): never { json_response(['schedule' => Lottery::saveSchedule(Api::body(), Api::id($id))]); }
     public function deleteSchedule(string $id): never { Lottery::deleteSchedule(Api::id($id)); json_response(['message' => 'အချိန်ဇယား ဖျက်ပြီးပါပြီ။ ယခင်ထွက်ဂဏန်းများ ဆက်ရှိပါမည်။']); }

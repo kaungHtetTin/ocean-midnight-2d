@@ -397,6 +397,40 @@ test("public and admin schedules list midnight times after the end of the evenin
   }
 });
 
+test("midnight draws release separately under the previous lottery date", async () => {
+  const date = "2026-10-23";
+  const listing = await admin("GET", "admin/schedules");
+  const evening = listing.data.schedules.slice(0, 4);
+  const midnight = [];
+  for (const time of ["00:00", "00:30"]) {
+    const response = await admin("POST", "admin/schedules", { time });
+    assert.equal(response.status, 201);
+    midnight.push(response.data.schedule);
+  }
+  for (const schedule of [...evening, ...midnight]) {
+    const response = await admin("POST", "admin/results", {
+      date, scheduleId: schedule.id, number: "04",
+    });
+    assert.equal(response.status, 201);
+    assert.equal(response.data.result.date, date);
+    if (schedule.time.startsWith("00:")) {
+      assert.equal(response.data.result.publishedAt, `2026-10-24T${schedule.time}:00+06:30`);
+    }
+  }
+
+  const saved = await admin("GET", `admin/results?date=${date}`);
+  const times = [...evening, ...midnight].map(schedule => schedule.time);
+  assert.deepEqual(saved.data.results.map(result => result.time), times);
+  const snapshots = JSON.parse(php("tests/lottery-fixture.php", "midnight-release"));
+  assert.deepEqual(snapshots, [4, 5, 5, 6, 6].map((count, index) => ({
+    today: index < 4 ? date : "2026-10-24",
+    times: times.slice(0, count),
+    latest: times[count - 1],
+    calendarCount: count,
+    historyCount: count,
+  })));
+});
+
 test("password change requires current password and revokes other sessions", async () => {
   const second = client();
   await second("POST", "admin/login", { username: "admin", password });

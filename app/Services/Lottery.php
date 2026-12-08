@@ -11,10 +11,30 @@ use Mini\Database as DB;
 
 final class Lottery
 {
+    private const DAY_START = '01:00';
+    private const DRAW_TIMESTAMP = "(CASE WHEN draw_time < '" . self::DAY_START . "'
+        THEN date(draw_date, '+1 day') ELSE draw_date END || ' ' || draw_time)";
+    private const VISIBLE_RESULT = self::DRAW_TIMESTAMP . ' <= ? AND published_at <= ?';
+    private const RESULT_ORDER = " ORDER BY (draw_time < '" . self::DAY_START . "'), draw_time, id";
+
     public static function now(): DateTimeImmutable
     {
         $clock = env('APP_ENV') === 'testing' ? env('LOTTERY_TEST_NOW', 'now') : 'now';
         return new DateTimeImmutable((string) $clock, new DateTimeZone((string) config('app.timezone', 'Asia/Yangon')));
+    }
+
+    public static function today(?DateTimeImmutable $now = null): string
+    {
+        $now ??= self::now();
+        if ($now->format('H:i') < self::DAY_START) $now = $now->modify('-1 day');
+        return $now->format('Y-m-d');
+    }
+
+    private static function drawTimestamp(string $date, string $time): string
+    {
+        $draw = new DateTimeImmutable("$date $time", new DateTimeZone('Asia/Yangon'));
+        if ($time < self::DAY_START) $draw = $draw->modify('+1 day');
+        return $draw->format('Y-m-d H:i:s');
     }
 
     public static function schedules(bool $all = false): array
@@ -28,8 +48,8 @@ final class Lottery
     private static function compareScheduleTimes(array $first, array $second): int
     {
         // Draws before 01:00 appear at the end of the schedule.
-        return [$first['time'] < '01:00', $first['time']]
-            <=> [$second['time'] < '01:00', $second['time']];
+        return [$first['time'] < self::DAY_START, $first['time']]
+            <=> [$second['time'] < self::DAY_START, $second['time']];
     }
 
     public static function scheduleData(array $row): array
@@ -39,9 +59,10 @@ final class Lottery
 
     public static function resultData(array $row): array
     {
+        $publishedAt = max($row['published_at'], self::drawTimestamp($row['draw_date'], $row['draw_time']));
         return ['id' => (int) $row['id'], 'scheduleId' => (int) $row['schedule_id'], 'date' => $row['draw_date'],
             'time' => substr($row['draw_time'], 0, 5), 'label' => $row['draw_label'], 'number' => $row['number'],
-            'publishedAt' => str_replace(' ', 'T', $row['published_at']) . '+06:30',
+            'publishedAt' => str_replace(' ', 'T', $publishedAt) . '+06:30',
             'updatedAt' => str_replace(' ', 'T', $row['updated_at']) . '+06:30'];
     }
 
@@ -49,14 +70,14 @@ final class Lottery
     {
         $now = self::now()->format('Y-m-d H:i:s');
         return array_map(self::resultData(...), DB::fetchAll(
-            'SELECT * FROM lottery_results WHERE draw_date = ? AND (draw_date || char(32) || draw_time) <= ? AND published_at <= ? ORDER BY draw_time, id',
+            'SELECT * FROM lottery_results WHERE draw_date = ? AND ' . self::VISIBLE_RESULT . self::RESULT_ORDER,
             [$date, $now, $now]));
     }
 
     public static function day(string $date): array
     {
         $now = self::now();
-        $today = $now->format('Y-m-d');
+        $today = self::today($now);
         $results = self::results($date);
         $schedules = $date === $today ? self::schedules() : [];
         // Preserve completed occurrences even when their schedule is edited or removed.
@@ -76,7 +97,7 @@ final class Lottery
     {
         $day = self::day($date);
         $day['results'] = array_map(self::resultData(...), DB::fetchAll(
-            'SELECT * FROM lottery_results WHERE draw_date = ? ORDER BY draw_time, id', [$date]));
+            'SELECT * FROM lottery_results WHERE draw_date = ?' . self::RESULT_ORDER, [$date]));
         return $day;
     }
 
@@ -89,7 +110,7 @@ final class Lottery
         $end = (new DateTimeImmutable($start))->modify('first day of next month')->format('Y-m-d');
         $now = self::now()->format('Y-m-d H:i:s');
         $rows = DB::fetchAll('SELECT draw_date, COUNT(*) AS count FROM lottery_results WHERE draw_date >= ? AND draw_date < ?
-            AND (draw_date || char(32) || draw_time) <= ? AND published_at <= ? GROUP BY draw_date', [$start, $end, $now, $now]);
+            AND ' . self::VISIBLE_RESULT . ' GROUP BY draw_date', [$start, $end, $now, $now]);
         return ['month' => $month, 'days' => array_map(fn ($row) => ['date' => $row['draw_date'], 'count' => (int) $row['count']], $rows)];
     }
 
@@ -99,12 +120,12 @@ final class Lottery
         $where = $before ? ' AND draw_date < ?' : '';
         $bindings = [$now, $now];
         if ($before) $bindings[] = $before;
-        $dates = DB::fetchAll('SELECT DISTINCT draw_date FROM lottery_results WHERE (draw_date || char(32) || draw_time) <= ? AND published_at <= ?'
+        $dates = DB::fetchAll('SELECT DISTINCT draw_date FROM lottery_results WHERE ' . self::VISIBLE_RESULT
             . $where . ' ORDER BY draw_date DESC LIMIT 15', $bindings);
         $hasMore = count($dates) > 14;
         $dates = array_slice($dates, 0, 14);
         return ['days' => array_map(fn ($row) => ['date' => $row['draw_date'], 'results' => self::results($row['draw_date'])], $dates),
-            'nextCursor' => $hasMore ? $dates[array_key_last($dates)]['draw_date'] : null, 'today' => self::now()->format('Y-m-d')];
+            'nextCursor' => $hasMore ? $dates[array_key_last($dates)]['draw_date'] : null, 'today' => self::today()];
     }
 
     public static function saveSchedule(array $data, ?int $id = null): array
@@ -163,7 +184,7 @@ final class Lottery
                 $date = Api::date($data['date'] ?? null);
                 $schedule = DB::fetch('SELECT * FROM lottery_schedules WHERE id = ? AND active = 1 AND deleted_at IS NULL', [Api::id($data['scheduleId'] ?? null)]);
                 if (!$schedule) Api::invalid('scheduleId', 'အသုံးပြုနိုင်သော အချိန်ဇယား ရွေးပေးပါ။');
-                $publishAt = max($date . ' ' . $schedule['draw_time'], $now->format('Y-m-d H:i:s'));
+                $publishAt = max(self::drawTimestamp($date, $schedule['draw_time']), $now->format('Y-m-d H:i:s'));
                 $id = DB::insert('lottery_results', ['schedule_id' => (int) $schedule['id'], 'draw_date' => $date,
                     'draw_time' => $schedule['draw_time'], 'draw_label' => $schedule['label'], 'number' => $number,
                     'published_at' => $publishAt, 'updated_at' => $now->format('Y-m-d H:i:s')]);
