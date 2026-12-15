@@ -1,0 +1,588 @@
+/* Shared Ocean Midnight palette. Geometry stays in styles.css. */
+:root {
+  color-scheme: dark;
+  color: #edf8ff;
+  background: #041321;
+  --ocean-text: #edf8ff;
+  --ocean-muted: #abc5d8;
+  --ocean-accent: #74e3ff;
+  --ocean-line: #67d7f04d;
+  --ocean-surface: linear-gradient(145deg, #0b2b43e8, #061c30ed);
+  --ocean-inset: #041726bd;
+  --ocean-glow: 0 0 20px #36cfff20;
+  --blue: #32c9ef;
+  --deep: var(--ocean-text);
+  --pale: #102f47;
+  --muted: var(--ocean-muted);
+  --line: var(--ocean-line);
+  --danger: #ff9da9;
+  --shadow: 0 6px 22px #000b1638;
+}
+
+body {
+  background: #041321;
+}
+
+#root {
+  isolation: isolate;
+}
+
+/* A fixed layer keeps the supplied scene stable on mobile while pages scroll. */
+#root::before {
+  content: "";
+  position: fixed;
+  inset: 0;
+  z-index: -1;
+  pointer-events: none;
+  background:
+    linear-gradient(180deg, #020c1826, #020c1840),
+    url("/brand/background.jpg") center / cover no-repeat;
+}
+
+.app-shell {
+  color: var(--ocean-text);
+  background: transparent;
+  border-color: var(--ocean-line);
+  box-shadow: none;
+}
+
+.app-header {
+  background: linear-gradient(135deg, #04172675, #08304a50);
+  color: var(--ocean-text);
+}
+
+.main-content {
+  color: var(--ocean-text);
+  background: linear-gradient(180deg, #04172670, #04132138);
+  box-shadow: inset 0 1px 0 #8ce8ff26;
+}
+
+.topbar-subtitle,
+.home-brand > div > p,
+.brand-lockup > span,
+.brand-compact > span {
+  color: #c4e4f3;
+}
+
+.brand-lockup strong,
+.brand-compact strong {
+  color: #edfbff;
+  text-shadow: 0 2px 12px #0097d878;
+}
+
+.brand-crown,
+.brand-compact .brand-crown {
+  color: var(--ocean-accent);
+  fill: #74e3ff33;
+  stroke: var(--ocean-accent);
+}
+
+.mascot,
+.hero-mascot,
+.detail-mascot > .mascot {
+  background-color: #001023;
+  box-shadow: 0 0 0 1px #85e9ff73, 0 0 24px #21bcf03b;
+}
+
+.live-indicator {
+  color: #a2f1ff;
+  background: #07354c99;
+  border-color: #64e4ff66;
+}
+
+/* Use the existing logo footprint, with no artificial bright rim on New Moon. */
+.home-brand .live-moon {
+  position: relative;
+  isolation: isolate;
+  clip-path: inset(-18% -24%);
+  background: none;
+  box-shadow: none;
+  transform: none;
+}
+
+.live-moon canvas {
+  position: relative;
+  z-index: 1;
+  display: block;
+  width: 100%;
+  height: 100%;
+  filter: drop-shadow(0 0 6px #8ce8ff30);
+}
+
+/* Continuous one-way passes: stagger the banks so there is no clear pause. */
+.moon-cloud {
+  position: absolute;
+  pointer-events: none;
+  border-radius: 50%;
+  background:
+    radial-gradient(ellipse at 30% 55%, #8bbfd170 0%, #39708b66 26%, transparent 61%),
+    radial-gradient(ellipse at 58% 40%, #aecfda61 0%, #3a668094 24%, transparent 59%),
+    radial-gradient(ellipse at 72% 66%, #729ebc80 0%, #173e5c99 30%, transparent 63%),
+    radial-gradient(ellipse at 45% 74%, #12344bd9 12%, transparent 67%);
+  filter: blur(2px);
+  animation: moon-cloud-drift 30s linear infinite both;
+}
+
+.moon-cloud-back {
+  z-index: 0;
+  width: 115%;
+  height: 48%;
+  top: 10%;
+  left: -20%;
+  --cloud-opacity: 0.65;
+  opacity: var(--cloud-opacity);
+  animation-delay: -20s;
+}
+
+.moon-cloud-front {
+  z-index: 2;
+  width: 145%;
+  height: 44%;
+  bottom: -2%;
+  left: -24%;
+  --cloud-opacity: 0.85;
+  opacity: var(--cloud-opacity);
+  animation-delay: -10s;
+}
+
+.moon-cloud-wisp {
+  z-index: 2;
+  width: 90%;
+  height: 24%;
+  top: 36%;
+  right: -24%;
+  --cloud-opacity: 0.35;
+  opacity: var(--cloud-opacity);
+  animation-delay: 0s;
+}
+
+@keyframes moon-cloud-drift {
+  0% { transform: translate(-110%, 3%); opacity: 0; }
+  8% { opacity: var(--cloud-opacity); }
+  92% { opacity: var(--cloud-opacity); }
+  100% { transform: translate(110%, -3%); opacity: 0; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .moon-cloud {
+    animation: none;
+  }
+}
+
+.live-indicator i,
+.tiny-dot,
+.page-footnote .tiny-dot,
+.latest-dot {
+  background: #72edff;
+  box-shadow: 0 0 8px #30d4ff80;
+}
+
+.announcement-banner {
+  color: #c8f5ff;
+  border-color: var(--ocean-line);
+  background: #06374c80;
+}
+
+.header-wave,
+.blue-wave {
+  background: #2ab8e012;
+}
+
+.header-wave:after,
+.blue-wave:after {
+  background: #75dfff0d;
+}
+
+.result-hero {
+  background:
+    radial-gradient(ellipse at 50% 10%, #15749766, transparent 75%),
+    linear-gradient(135deg, #08273de8, #04192be8);
+  border-color: #75e6ff99;
+  box-shadow: inset 0 1px 0 #b1f2ff1a, 0 6px 24px #00101d50;
+}
+
+.result-hero:after {
+  border-color: #59d7f412;
+}
+
+.result-hero-top > span:first-child,
+.market-ticker-values > div > span,
+.market-ticker-linked span,
+.draw-time,
+.history-card-heading,
+.result-time-banner,
+.text-button,
+.month-heading .icon-button,
+.next-draw strong,
+.section-heading h2 svg {
+  color: var(--ocean-accent);
+}
+
+.market-ticker {
+  border-color: #69dff43d;
+  background: var(--ocean-inset);
+}
+
+.market-ticker-values strong,
+.market-ticker-linked strong,
+.big-result,
+.draw-number,
+.section-heading h2,
+.month-heading h2,
+.page-intro h2,
+.app-profile h2,
+.admin-profile h2,
+.login-heading h2,
+.result-time-banner h2,
+.result-time-banner h3,
+.schedule-row h3,
+.admin-result-row h3,
+.published-strip strong,
+.confirm-result > strong,
+.confirm-copy strong {
+  color: var(--ocean-text);
+}
+
+.big-result {
+  text-shadow: 0 0 24px #46d4ff45, 0 2px 0 #021425;
+}
+
+.result-waiting .big-result {
+  color: #b9e9f5;
+}
+
+.market-ticker-connector,
+.result-spark i {
+  background: var(--ocean-accent);
+}
+
+.market-ticker-connector::after {
+  border-top-color: var(--ocean-accent);
+}
+
+.result-badge,
+.admin-pill,
+.history-card-heading em {
+  color: #b0f2ff;
+  background: #0d4d668c;
+  border-color: #68deff4d;
+}
+
+.check-circle {
+  color: #032333;
+  background: var(--ocean-accent);
+}
+
+.updated-line,
+.waiting-copy,
+.today-dateline,
+.today-dateline > span:first-child,
+.today-dateline > span:last-child,
+.draw-label,
+.next-draw > div > span,
+.next-status,
+.section-heading > span,
+.helper-text,
+.page-footnote,
+.page-intro p,
+.muted-text,
+.calendar-weekdays span,
+.calendar-legend > span,
+.history-numbers > div > span,
+.result-time-banner p,
+.app-profile p,
+.settings-list small,
+.about-brand,
+.login-heading p,
+.login-public-link,
+.schedule-row p,
+.admin-profile p,
+.admin-result-row p,
+.published-strip span,
+.publish-hint p,
+.confirm-result > span,
+.confirm-result p,
+.confirm-copy,
+.form label > span:not(:only-child),
+.switch-row small,
+.announcement-editor .muted-text {
+  color: var(--ocean-muted);
+}
+
+.draw-card,
+.history-card,
+.calendar-panel,
+.result-time-banner,
+.next-draw,
+.schedule-row,
+.admin-result-row,
+.published-strip > div,
+.confirm-result,
+.empty-state {
+  color: var(--ocean-text);
+  background: var(--ocean-surface);
+  border-color: var(--ocean-line);
+  box-shadow: inset 0 1px 0 #c6f5ff0a, var(--shadow);
+}
+
+.draw-card:hover,
+.history-card:hover,
+.draw-latest {
+  background: linear-gradient(145deg, #10465eea, #082d45ed);
+  border-color: #73e5ffb3;
+  box-shadow: var(--ocean-glow);
+}
+
+.draw-pending .draw-number,
+.draw-pending .draw-time,
+.draw-pending .draw-label,
+.schedule-inactive h3 {
+  color: #9eb8cc;
+}
+
+.draw-pending {
+  background: linear-gradient(145deg, #0a2339d6, #06192bdc);
+  border-color: #67d7f030;
+}
+
+.history-numbers strong,
+.result-number-badge {
+  color: #b7f2ff;
+  background: #10517080;
+}
+
+.button-primary,
+.segmented-tabs button[aria-selected="true"] {
+  color: #032336;
+  background: linear-gradient(110deg, #8becff, #2ac8ef);
+  box-shadow: 0 4px 16px #06b7ed24;
+}
+
+.button-secondary {
+  color: #b3edff;
+  background: #092c42eb;
+  border-color: #71d9f066;
+  box-shadow: none;
+}
+
+.button-danger {
+  color: #fff;
+  background: linear-gradient(110deg, #b43b55, #922b49);
+}
+
+.bottom-nav {
+  background: #041625f2;
+  border-color: var(--ocean-line);
+  box-shadow: 0 -4px 24px #000b1640;
+  backdrop-filter: blur(12px);
+}
+
+.bottom-nav a {
+  color: var(--ocean-muted);
+}
+
+.bottom-nav a.active {
+  color: #86eaff;
+  text-shadow: 0 0 12px #2ed6ff45;
+}
+
+.bottom-nav a.active:before {
+  background: var(--ocean-accent);
+  box-shadow: 0 0 12px #43d7ff66;
+}
+
+.home-save-photo-bar.is-pinned {
+  background: #041625ed;
+  box-shadow: 0 -12px 18px #041625b3;
+}
+
+.calendar-days button {
+  color: var(--ocean-text);
+}
+
+.calendar-days button:disabled {
+  color: #698399;
+}
+
+.calendar-days .calendar-today {
+  color: var(--ocean-accent);
+}
+
+.calendar-days .calendar-selected {
+  background: #096d95;
+  box-shadow: 0 0 0 1px #78e5ff9e, var(--ocean-glow);
+}
+
+.calendar-dot,
+.calendar-legend > span i {
+  background: var(--ocean-accent);
+}
+
+.calendar-selected .calendar-dot {
+  background: #e3fbff;
+}
+
+.soft-icon,
+.next-clock,
+.schedule-clock,
+.empty-icon {
+  color: var(--ocean-accent);
+  background: #0c465e99;
+}
+
+.settings-list > a > span:not(.soft-icon),
+.settings-list > div > span:not(.soft-icon),
+.settings-list > button > span,
+.form label,
+.form .switch-row > span,
+.empty-state h3 {
+  color: var(--ocean-text);
+}
+
+.settings-list > a > svg:last-child,
+.menu-links a > svg:last-child,
+.modal-heading .icon-button,
+.password-field .icon-button,
+.empty-state p,
+.loading-state {
+  color: var(--ocean-muted);
+}
+
+.form input,
+.form select,
+.form input.number-input,
+.announcement-editor textarea {
+  color: var(--ocean-text);
+  background: #041b2cec;
+  border-color: #68cce65e;
+  box-shadow: inset 0 1px 6px #010b1626;
+}
+
+.form input::placeholder,
+.form input.number-input::placeholder,
+.announcement-editor textarea::placeholder {
+  color: #91aec4;
+}
+
+.form input:focus,
+.form select:focus,
+.announcement-editor textarea:focus {
+  border-color: var(--ocean-accent);
+}
+
+.form input:disabled,
+.form select:disabled {
+  background: #0b2132;
+}
+
+.form select option {
+  color: var(--ocean-text);
+  background: #082235;
+}
+
+.form .switch-row input {
+  background: #365268;
+  box-shadow: none;
+}
+
+.form .switch-row input:checked {
+  background: #169ec1;
+}
+
+.form .switch-row input:before {
+  background: #effcff;
+}
+
+.segmented-tabs,
+.publish-hint {
+  background: #051b2bd9;
+  border-color: var(--ocean-line);
+}
+
+.segmented-tabs button {
+  color: var(--ocean-muted);
+}
+
+.publish-hint > svg {
+  color: var(--ocean-accent);
+}
+
+.schedule-status {
+  color: #bfcedb;
+  background: #294156;
+}
+
+.schedule-status.active,
+.notice-success {
+  color: #b1f3de;
+  background: #0b3939ed;
+  border-color: #64d8af66;
+}
+
+.notice-info {
+  color: #b9eeff;
+  background: #0b3349ed;
+  border-color: var(--ocean-line);
+}
+
+.notice-error {
+  color: #ffc7d0;
+  background: #3b1729ed;
+  border-color: #ec829766;
+}
+
+.inline-hint {
+  color: #f3d5a2;
+  background: #352c1de8;
+}
+
+.danger-text,
+.admin-settings-links .logout-row,
+.admin-settings-links .logout-row > span {
+  color: var(--danger);
+}
+
+.modal {
+  color: var(--ocean-text);
+  background: linear-gradient(145deg, #0b2b40, #061a2b);
+  border-color: #71dbf580;
+  box-shadow: 0 20px 90px #000814b3;
+}
+
+.modal::backdrop {
+  background: #010b18a3;
+}
+
+.menu-links a {
+  color: var(--ocean-text);
+}
+
+.photo-preview {
+  background: #041321;
+  border-color: var(--ocean-line);
+}
+
+.icon-button:hover,
+.app-header .icon-button:hover,
+.settings-list > a:hover,
+.menu-links a:hover {
+  background: #6be2ff14;
+}
+
+.skip-link {
+  color: var(--ocean-text);
+  background: #0b3046;
+}
+
+.spinner {
+  border-color: #67d7f033;
+  border-top-color: var(--ocean-accent);
+}
+
+button:focus-visible,
+a:focus-visible,
+input:focus-visible,
+select:focus-visible,
+textarea:focus-visible {
+  outline-color: #83eaff;
+}

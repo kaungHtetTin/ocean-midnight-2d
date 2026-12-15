@@ -1,0 +1,12 @@
+Lunar surface texture: NASA's Scientific Visualization Studio, CGI Moon Kit.
+https://svs.gsfc.nasa.gov/4720/
+Original file: lroc_color_2k.jpg (2048 x 1024)
+https://svs.gsfc.nasa.gov/vis/a000000/a004700/a004720/lroc_color_2k.jpg
+Credit: NASA/Goddard Space Flight Center Scientific Visualization Studio.
+LRO / LROC lunar surface data. See the source page for full credits.
+
+Phase and illumination calculations: SunCalc 2.1.4 (BSD-2-Clause).
+https://github.com/mourner/suncalc
+The app calculates the sunlight direction locally at the current UTC instant.
+The rendering uses a north-up disk with a static near-side texture; it does not
+simulate lunar libration, terrain self-shadowing, or local horizon orientation.

@@ -14,10 +14,14 @@
 !/public/
 !/storage/
 !/tests/
+# Keep the complete frontend source and public assets in Git.
 !/frontend/
 !/package.json
 !/package-lock.json
-!/vite.config.js
+!/vite.config.ts
+!/tsconfig.json
+!/eslint.config.js
+!/playwright.config.ts
 
 # Public server entry points, starter assets, and the React build.
 /public/*
@@ -37,8 +41,10 @@
 !/storage/cache/.gitkeep
 !/storage/logs/.gitkeep
 
-# Keep backend tests and fixtures only.
+# Application tests and fixtures.
 /tests/*
+!/tests/ui/
+!/tests/run-ui.mjs
 !/tests/api.test.mjs
 !/tests/lottery.test.mjs
 !/tests/lottery-fixture.php
@@ -50,6 +56,7 @@
 **/.env
 **/.env.*
 !/.env.example
+!/frontend/.env.example
 *.log
 !/.env.production.example
 
